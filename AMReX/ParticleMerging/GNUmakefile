@@ -2,7 +2,7 @@ DEBUG = FALSE
 TEST = TRUE
 USE_ASSERTION = TRUE
 
-USE_EB = TRUE
+USE_PARTICLES = TRUE
 
 USE_MPI  = TRUE
 USE_OMP  = FALSE
@@ -17,7 +17,7 @@ include $(AMREX_HOME)/Tools/GNUMake/Make.defs
 
 include ./Make.package
 
-Pdirs := Base Boundary AmrCore EB
+Pdirs := Base Boundary AmrCore Particle
 
 Ppack	+= $(foreach dir, $(Pdirs), $(AMREX_HOME)/Src/$(dir)/Make.package)
 

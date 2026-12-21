@@ -1,0 +1,9 @@
+ebg 1
+
+# The inside of a converging-diverging nozzle along y, the space the fluid fills: a profile of (r, y) points turned
+# about the y axis. Its edges are its parts: the inlet's disc at y = 0, the wall in three pieces (a straight run, the
+# converging part to the throat, the diverging part after it), the outlet's disc at y = 2, and the edge along the
+# axis, which turns into no surface.
+inside = revolve(profile((0, 0), (0.5, 0), (0.5, 0.4), quad((0.2, 0.8), (0.2, 1.0)), quad((0.2, 1.2), (0.4, 2.0)), (0, 2)))
+
+object inside.label(edge0 = "inlet", edge1 = "wall", edge2 = "wall", edge3 = "wall", edge4 = "outlet")

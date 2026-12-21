@@ -27,26 +27,24 @@ checks its own answers and exits with 1 on an error. They were last compiled and
 AMReX
 -----
 
-Each integration mirrors one or more of the native examples under [`Examples/`](../Examples/README.md) and hands
-the object it builds to AMReX's embedded-boundary grid generation:
+Three integrations read a `.ebg` model, compile it into a `Tape` and hand it to AMReX's embedded-boundary grid
+generation as one wetted surface; the fourth merges AMReX particles through a `PointCloudBVH`:
 
-| Folder | What it hands over |
+| Folder | What it shows |
 |---|---|
-| `Shapes` | One analytic shape, a torus, or the classic CSG solid, in a `Tape` or fused (`shape = torus`, `csg` or `fused`). |
-| `MeshSDF` | A surface mesh as a `TriMeshSDF`. |
-| `MeshCSG` | The dragon on a table, blended by a smooth union, in a `Tape`. |
-| `SurfaceLabels` | The armadillo with a bored cylinder, in a `Tape`, and each cut cell labeled with its closest leaf and mesh face. |
-| `Materials` | One subdomain of a domain (a cable's regions: the air, or the jacket), and each cut cell labeled with its boundary condition, its role (a boundary or an interface) and the region across. |
-| `ManyObjects` | Thousands of objects in a BVH union: spheres packed in a cylinder, or a city of boxes (`scene = spheres` or `city`). |
+| `Nozzle` | The inside of a nozzle, its surfaces labeled `inlet`, `wall` and `outlet` in the model, and each cut cell given the boundary condition of the surface closest to it. |
+| `MeshCSG` | The armadillo with a cylinder bored through it, the fluid around it, and the level set at every cell center. |
+| `PackedBed` | The particles of the `SphereClouds` example, read from a CSV file and standing free, the fluid around them, and each cut cell labeled with its closest particle. |
+| `ParticleMerging` | AMReX particles merged in pairs within each tile: each particle's nearest neighbor from a `PointCloudBVH` built where the particles are, and every two that are each other's nearest and closer than a merge distance merged into one. |
 
 > [!IMPORTANT]
 > The AMReX integrations are not built in continuous integration: that would require installing and maintaining a
-> matching version of AMReX, a third-party project with its own release cadence. All of them were last compiled and run in October 2026,
+> matching version of AMReX, a third-party project with its own release cadence. All of them were last compiled and run in December 2026,
 > on CPUs and on an NVIDIA GPU (CUDA), against AMReX's development branch (26.09); they have not been run
 > with HIP.
 > Treat them as a starting point for your own integration.
 
-Several read a mesh from the `common-3d-test-models` git submodule by default: clone the repository with
+`MeshCSG` reads a mesh from the `common-3d-test-models` git submodule: clone the repository with
 `--recurse-submodules`, or run `git submodule update --init`.
 
 Each integration requires AMReX to be installed separately, with the environment variable `AMREX_HOME`

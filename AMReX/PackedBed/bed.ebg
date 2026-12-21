@@ -1,0 +1,8 @@
+ebg 1
+
+# The particles of the SphereClouds example, packed as if in a cylinder along y from 0 to 1 of radius 0.4, standing
+# free without it: the object is the particles, and the fluid flows around them. The label names the particles'
+# surfaces for the plot file.
+particles = spheres("bed.csv").label("particles")
+
+object particles
