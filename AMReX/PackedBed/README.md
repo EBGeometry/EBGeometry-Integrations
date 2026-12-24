@@ -10,10 +10,12 @@ labeled with the particle closest to its center, the part of the cloud that `Tap
 line in the CSV file, the header and comments not counted.
 
 The object is the particles, and the fluid is around them. EBGeometry's value is negative inside the object and
-AMReX reads negative values as fluid, so the implicit function negates the value.
+AMReX reads negative values as fluid, so the implicit function negates the value (`Fluid::Outside`).
 
-The same code runs on CPUs and, in a CUDA or HIP build of AMReX, on GPUs: the geometry's pool is mirrored to
-device memory in one piece, and the implicit function holds a view of each copy.
+The same code runs on CPUs and, in a CUDA or HIP build of AMReX, on GPUs: the geometry's pool is copied in one piece
+into AMReX's arena (`DevicePool`), and the implicit function holds a view of each copy. Those parts, and the implicit
+function itself (`ImplicitFunction`), are in the header the AMReX integrations share,
+[`../Common/EBGeometry_AMReX.hpp`](../Common/EBGeometry_AMReX.hpp).
 
 Particles that nearly touch leave gaps thinner than a cell, whose edges the surface cuts more than twice; EB2 refuses
 such cells unless it may cover them, so the integration sets `eb2.cover_multiple_cuts = 1` unless the inputs say

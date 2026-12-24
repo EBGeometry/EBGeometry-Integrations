@@ -13,7 +13,8 @@ Particles merge only with particles of their own tile: two close particles on ei
 not merged. One call merges each particle at most once; calling it again merges further.
 
 The same code runs on CPUs and, in a CUDA or HIP build of AMReX, on GPUs. The BVH's pool takes its memory from
-AMReX's main arena (`The_Arena()`), through a `MemoryResource` of the integration's own (`AMReXArenaResource`): device
+AMReX's main arena (`The_Arena()`), through the `MemoryResource` in the header the AMReX integrations share
+([`../Common/EBGeometry_AMReX.hpp`](../Common/EBGeometry_AMReX.hpp), `ArenaResource`): device
 memory in a GPU build, where `build()` runs on the device and reads the particles where they are. A GPU build of AMReX
 reserves most of the device's memory for that arena when it starts, so the BVH allocates beside the particles rather
 than from the GPU runtime. A tile's particle count changes as particles merge and move, so each call builds a new BVH

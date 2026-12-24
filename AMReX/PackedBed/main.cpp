@@ -15,15 +15,15 @@
 
 #include "../../../EBGeometry.hpp"
 #include "../../../Source/EBGeometry_Language.hpp"
+#include "../Common/EBGeometry_AMReX.hpp"
 
 #include <cmath>
 #include <string>
 
 using namespace amrex;
-
-#if defined(AMREX_USE_GPU) && !defined(AMREX_USE_CUDA) && !defined(AMREX_USE_HIP)
-#error "This integration supports CPU, CUDA and HIP builds of AMReX; EBGeometry has no SYCL memory resource yet."
-#endif
+using EBGeometryAMReX::DevicePool;
+using EBGeometryAMReX::Fluid;
+using EBGeometryAMReX::ImplicitFunction;
 
 using T     = Real;
 using Vec3  = EBGeometry::Vec3T<T>;
@@ -31,57 +31,28 @@ using AABB  = EBGeometry::BoundingVolumes::AABBT<T>;
 using Tape  = EBGeometry::Tape<T>;
 using Label = EBGeometry::SurfaceLabelId;
 
-// AMReX's implicit function, which also names the particle closest to a point. EBGeometry's value is negative inside
-// the object and AMReX reads negative values as fluid, so the value is negated: the object is the particles, and the
-// fluid is around them. Deriving from GPUable lets EB2 and ParallelFor evaluate it in
-// device kernels. It holds the tape twice, as a view of the host pool and of its device mirror (the same object in a
-// CPU build), and each compilation pass uses its own.
-class PackedBedIF : public GPUable
+// AMReX's implicit function, which also names the particle closest to a point. The object is the particles, and the
+// fluid is around them.
+class PackedBedIF : public ImplicitFunction<Tape>
 {
 public:
-  PackedBedIF(const Tape& a_host, const Tape& a_device, const Label a_particles) noexcept
-    : m_host(a_host), m_device(a_device), m_particles(a_particles)
+  PackedBedIF(const EBGeometryAMReX::HostDevice<Tape>& a_tape, const Label a_particles) noexcept
+    : ImplicitFunction<Tape>(a_tape, Fluid::Outside), m_particles(a_particles)
   {}
 
-  AMREX_GPU_HOST_DEVICE
-  Real
-  operator()(AMREX_D_DECL(Real x, Real y, Real z)) const noexcept
-  {
-    return -tape().signedDistance(Vec3(x, y, z));
-  }
-
-  Real
-  operator()(const RealArray& p) const noexcept
-  {
-    return this->operator()(AMREX_D_DECL(p[0], p[1], p[2]));
-  }
-
   // The particle whose surface is closest to a point, found by the particles' label: its line in the CSV file, the
-  // header and comments not counted; -1 for a surface without the particles' label. Stored in a Real, it is exact up to 2^24
-  // particles when AMReX is built in single precision.
+  // header and comments not counted; -1 for a surface without the particles' label. Stored in a Real, it is exact up
+  // to 2^24 particles when AMReX is built in single precision.
   AMREX_GPU_HOST_DEVICE
   Real
   particle(const Vec3& a_point) const noexcept
   {
-    const EBGeometry::SurfaceRef<T> surface = tape().closestSurface(a_point);
+    const EBGeometry::SurfaceRef<T> surface = shape().closestSurface(a_point);
 
     return (surface.m_surfaceLabel == m_particles) ? Real(surface.m_part) : Real(-1);
   }
 
 private:
-  AMREX_GPU_HOST_DEVICE
-  const Tape&
-  tape() const noexcept
-  {
-#if defined(EBGEOMETRY_DEVICE_COMPILE)
-    return m_device;
-#else
-    return m_host;
-#endif
-  }
-
-  Tape  m_host;
-  Tape  m_device;
   Label m_particles;
 };
 
@@ -118,16 +89,10 @@ main(int argc, char* argv[])
       amrex::Abort("PackedBed: the model must label its particles 'particles'");
     }
 
-    // In a GPU build the pool is frozen and mirrored to device memory in one piece, and the tape is rebased onto the
-    // mirror. The pools must outlive the EB generation.
-#if defined(AMREX_USE_GPU)
-    pool.freeze();
-
-    const EBGeometry::Pool devicePool = EBGeometry::Pool::mirror(pool, EBGeometry::deviceMemoryResource());
-    const PackedBedIF      sdf(tape, tape.rebasedView(devicePool), particles);
-#else
-    const PackedBedIF sdf(tape, tape, particles);
-#endif
+    // The pool where AMReX's kernels read it (in a GPU build, a copy in AMReX's arena), and the implicit function on
+    // the tape's views of it. Both must outlive the EB generation.
+    const DevicePool  device(pool);
+    const PackedBedIF sdf(device.views(tape), particles);
 
     // Cubic cells, n_cell along the bed's longest side and 10% to spare; each side's count is rounded up to a
     // multiple of 8.

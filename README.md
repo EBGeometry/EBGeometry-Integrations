@@ -6,7 +6,9 @@ This folder contains examples of using `EBGeometry` with third-party code:
 * `MPI/` — uses `EBGeometry` under MPI: every rank holds the whole geometry, so its queries need no communication,
   and a node can hold one copy of it.
 * `AMReX/` — couples `EBGeometry` signed distance functions to
-  [AMReX](https://amrex-codes.github.io/amrex/)'s embedded-boundary grid generation.
+  [AMReX](https://amrex-codes.github.io/amrex/)'s embedded-boundary grid generation, and merges its particles.
+* `Cabana/` — moves the particles of [Cabana](https://github.com/ECP-copa/Cabana), on Kokkos, in a solid read from a
+  model.
 
 Unlike everything under `Examples/`, which is compiled and run on every pull request, nothing here is built as part
 of `EBGeometry`'s continuous integration: a change to the third-party code (or to `EBGeometry` itself) can break an
@@ -47,5 +49,35 @@ generation as one wetted surface; the fourth merges AMReX particles through a `P
 `MeshCSG` reads a mesh from the `common-3d-test-models` git submodule: clone the repository with
 `--recurse-submodules`, or run `git submodule update --init`.
 
+The four share one header, [`AMReX/Common/EBGeometry_AMReX.hpp`](AMReX/Common/EBGeometry_AMReX.hpp): a
+`MemoryResource` over an AMReX arena (`ArenaResource`), a pool copied into an arena where AMReX's kernels read it
+(`DevicePool`), and AMReX's implicit function made from any EBGeometry shape (`ImplicitFunction`), which flips the
+sign for a fluid around the object (`Fluid::Outside`). It is part of the integrations, not of the library: copy it
+into your own code and change it as you need.
+
 Each integration requires AMReX to be installed separately, with the environment variable `AMREX_HOME`
 pointing to it; see the README in each example's own folder for exact build and run instructions.
+
+Cabana
+------
+
+| Folder | What it shows |
+|---|---|
+| `ParticleFill` | Particles in a hopper read from a model, its surfaces labeled `wall` and `outlet`: seeded at random in its box and kept where they are inside it, then stepped under gravity, bouncing off the wall along its normal and removed at the outlet; written as a VTK file. |
+
+Its header, [`Cabana/Common/EBGeometry_Kokkos.hpp`](Cabana/Common/EBGeometry_Kokkos.hpp), has the same parts for
+Kokkos: a `MemoryResource` over a Kokkos memory space (`Resource`) and a pool copied there (`DevicePool`). It needs
+Cabana and the Kokkos it was built with, and builds with CMake; see its README.
+
+> [!IMPORTANT]
+> The Cabana integration is not built in continuous integration. It was last compiled and run in December 2026 with
+> Kokkos 4.7.01 and Cabana 0.7.0, on CPUs (OpenMP) and on an NVIDIA GPU (CUDA); it has not been run with HIP.
+
+Contributed integrations
+------------------------
+
+Integrations with other codes are welcome, and we would love to see yours. Send it as a pull request from a fork of
+the repository, in a folder of its own, `Integrations/<Code>/<Name>`, holding the program (kept to the basics of the
+coupling), its build files and a README that says what it shows, the versions of the code it was built and run with,
+and how to build and run it; and add a row to the table above. Like the others, it is not built in continuous
+integration. An issue or a discussion asking for an integration with a code is welcome too.

@@ -14,59 +14,20 @@
 
 #include "../../../EBGeometry.hpp"
 #include "../../../Source/EBGeometry_Language.hpp"
+#include "../Common/EBGeometry_AMReX.hpp"
 
 #include <cmath>
 #include <string>
 
 using namespace amrex;
-
-#if defined(AMREX_USE_GPU) && !defined(AMREX_USE_CUDA) && !defined(AMREX_USE_HIP)
-#error "This integration supports CPU, CUDA and HIP builds of AMReX; EBGeometry has no SYCL memory resource yet."
-#endif
+using EBGeometryAMReX::DevicePool;
+using EBGeometryAMReX::Fluid;
+using EBGeometryAMReX::ImplicitFunction;
 
 using T    = Real;
 using Vec3 = EBGeometry::Vec3T<T>;
 using AABB = EBGeometry::BoundingVolumes::AABBT<T>;
 using Tape = EBGeometry::Tape<T>;
-
-// AMReX's implicit function. EBGeometry's value is negative inside the object and AMReX reads negative values as
-// fluid, so the sign is flipped: the fluid is around the object. Deriving from GPUable lets EB2 and ParallelFor
-// evaluate it in device kernels. It holds the tape twice, as a view of the host pool and of its device mirror (the same
-// object in a CPU build), and each compilation pass uses its own.
-class MeshCSGIF : public GPUable
-{
-public:
-  MeshCSGIF(const Tape& a_host, const Tape& a_device) noexcept : m_host(a_host), m_device(a_device)
-  {}
-
-  AMREX_GPU_HOST_DEVICE
-  Real
-  operator()(AMREX_D_DECL(Real x, Real y, Real z)) const noexcept
-  {
-    return -tape().signedDistance(Vec3(x, y, z));
-  }
-
-  Real
-  operator()(const RealArray& p) const noexcept
-  {
-    return this->operator()(AMREX_D_DECL(p[0], p[1], p[2]));
-  }
-
-private:
-  AMREX_GPU_HOST_DEVICE
-  const Tape&
-  tape() const noexcept
-  {
-#if defined(EBGEOMETRY_DEVICE_COMPILE)
-    return m_device;
-#else
-    return m_host;
-#endif
-  }
-
-  Tape m_host;
-  Tape m_device;
-};
 
 int
 main(int argc, char* argv[])
@@ -96,16 +57,10 @@ main(int argc, char* argv[])
 
     const Tape tape(pool, read.object(), read.tapeOptions());
 
-    // In a GPU build the pool is frozen and mirrored to device memory in one piece, and the tape is rebased onto the
-    // mirror. The pools must outlive the EB generation.
-#if defined(AMREX_USE_GPU)
-    pool.freeze();
-
-    const EBGeometry::Pool devicePool = EBGeometry::Pool::mirror(pool, EBGeometry::deviceMemoryResource());
-    const MeshCSGIF        sdf(tape, tape.rebasedView(devicePool));
-#else
-    const MeshCSGIF sdf(tape, tape);
-#endif
+    // The pool where AMReX's kernels read it (in a GPU build, a copy in AMReX's arena), and AMReX's implicit function
+    // on the tape's views of it, the fluid around the object. Both must outlive the EB generation.
+    const DevicePool             device(pool);
+    const ImplicitFunction<Tape> sdf(device.views(tape), Fluid::Outside);
 
     // Cubic cells, n_cell along the object's longest side and 10% to spare; each side's count is rounded up to a
     // multiple of 8.

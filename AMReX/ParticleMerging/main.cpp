@@ -13,16 +13,11 @@
 #include <AMReX_PlotFileUtil.H>
 
 #include "../../../EBGeometry.hpp"
+#include "../Common/EBGeometry_AMReX.hpp"
 
 #include <cstdint>
-#include <cstring>
-#include <map>
 
 using namespace amrex;
-
-#if defined(AMREX_USE_GPU) && !defined(AMREX_USE_CUDA) && !defined(AMREX_USE_HIP)
-#error "This integration supports CPU, CUDA and HIP builds of AMReX; EBGeometry has no SYCL memory resource yet."
-#endif
 
 using T     = ParticleReal;
 using Vec3  = EBGeometry::Vec3T<T>;
@@ -55,94 +50,6 @@ struct FromTile
   }
 };
 
-// The BVH's memory, taken from AMReX's main arena: device memory in a GPU build, host memory otherwise. A GPU build of
-// AMReX reserves most of the device's memory for that arena when it starts, so the BVH allocates from it, beside the
-// particles, rather than from the GPU runtime. A pool on this resource is where the arena says its memory is, and a
-// build runs there.
-class AMReXArenaResource final : public EBGeometry::MemoryResource
-{
-public:
-  // The arena hands out blocks aligned to Arena::align_size. Where that is less than the alignment asked for (the
-  // pool's, with an AMReX older than 26.05), the block is allocated larger, the pointer is moved up to the alignment,
-  // and the arena's own pointer is kept to free it with.
-  [[nodiscard]] void*
-  allocate(const std::size_t a_bytes, const std::size_t a_alignment) override
-  {
-    const std::size_t bytes = a_bytes > 0 ? a_bytes : 1;
-
-    if (a_alignment <= Arena::align_size) {
-      return The_Arena()->alloc(bytes);
-    }
-
-    void* const          raw     = The_Arena()->alloc(bytes + a_alignment);
-    const std::uintptr_t address = reinterpret_cast<std::uintptr_t>(raw);
-    void* const          aligned = reinterpret_cast<void*>((address + a_alignment - 1) / a_alignment * a_alignment);
-
-    m_moved[aligned] = raw;
-
-    return aligned;
-  }
-
-  void
-  deallocate(void* a_ptr, std::size_t, std::size_t) noexcept override
-  {
-    if (a_ptr == nullptr) {
-      return;
-    }
-
-    const auto moved = m_moved.find(a_ptr);
-
-    if (moved != m_moved.end()) {
-      The_Arena()->free(moved->second);
-      m_moved.erase(moved);
-    }
-    else {
-      The_Arena()->free(a_ptr);
-    }
-  }
-
-  [[nodiscard]] bool
-  isHostAccessible() const noexcept override
-  {
-    return The_Arena()->isHostAccessible();
-  }
-
-  [[nodiscard]] bool
-  isDeviceAccessible() const noexcept override
-  {
-    return The_Arena()->isDeviceAccessible();
-  }
-
-  // A copy to or from the arena's memory, on AMReX's stream, finished on return.
-  void
-  copy(void*                             a_dst,
-       const EBGeometry::MemoryResource& a_dstResource,
-       const void*                       a_src,
-       const EBGeometry::MemoryResource& a_srcResource,
-       const std::size_t                 a_bytes) const noexcept override
-  {
-    const bool hostDst = a_dstResource.isHostAccessible() && !a_dstResource.isDeviceAccessible();
-    const bool hostSrc = a_srcResource.isHostAccessible() && !a_srcResource.isDeviceAccessible();
-
-    if (hostDst && hostSrc) {
-      std::memcpy(a_dst, a_src, a_bytes);
-    }
-    else if (hostSrc) {
-      Gpu::htod_memcpy(a_dst, a_src, a_bytes);
-    }
-    else if (hostDst) {
-      Gpu::dtoh_memcpy(a_dst, a_src, a_bytes);
-    }
-    else {
-      Gpu::dtod_memcpy(a_dst, a_src, a_bytes);
-    }
-  }
-
-private:
-  // The blocks whose pointer was moved up to their alignment, by that pointer: the arena's own pointer to each.
-  std::map<void*, void*> m_moved;
-};
-
 // Merge, in every tile, the particles that are each other's nearest neighbor and closer than the merge distance. Such
 // pairs never share a particle, so each pair is merged by one thread without locks: the lower index keeps the pair's
 // mass, momentum and center of mass, and the other is marked invalid for Redistribute() to remove.
@@ -151,7 +58,8 @@ mergeParticles(Particles& a_particles, const T a_mergeDistance)
 {
   const T mergeDistanceSquared = a_mergeDistance * a_mergeDistance;
 
-  AMReXArenaResource arena;
+  // The BVHs' memory, from AMReX's main arena, where the particles are.
+  EBGeometryAMReX::ArenaResource arena;
 
   for (int lev = 0; lev <= a_particles.finestLevel(); lev++) {
     for (ParIter<NumComponents> pti(a_particles, lev); pti.isValid(); ++pti) {
