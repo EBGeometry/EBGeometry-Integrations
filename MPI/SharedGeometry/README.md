@@ -1,5 +1,5 @@
-Integrations/MPI/SharedGeometry
--------------------------------
+MPI/SharedGeometry
+------------------
 
 One geometry built once and shared under MPI, with one copy of its memory per node.
 
@@ -23,11 +23,13 @@ The program exits with 1 if any value differs.
 On GPU nodes, each device still needs a copy of its own: freeze the shared pool and mirror it into device memory with
 `Pool::mirror()`, as on one rank.
 
-The default model is the classic CSG solid of the `LanguageCSG` example, `Examples/LanguageCSG/solid.ebg`, found by a path
-relative to this folder (`../../../Examples/LanguageCSG/solid.ebg`): run the program from here, or give a model as the
+The default model is the classic CSG solid of the library's `LanguageCSG` example, found in the library's submodule
+by a path relative to this folder (`../../Submodules/EBGeometry/Examples/LanguageCSG/solid.ebg`): run the program
+from here, or give a model as the
 first argument.
 
-This integration is not built or run in continuous integration.
+Continuous integration builds it with GNU make and with CMake, in `float` and `double`, and runs it with Open MPI
+4.1.6.
 
 Compiling
 ---------
@@ -47,6 +49,6 @@ Running
 -------
 
     mpirun -n 4 ./SharedGeometry.ex
-    mpirun -n 4 ./SharedGeometry.ex ../../../Examples/LanguageDomains/cable/model.ebg
+    mpirun -n 4 ./SharedGeometry.ex ../../Submodules/EBGeometry/Examples/LanguageDomains/cable/model.ebg
 
 or `make run NP=4`. Add `--oversubscribe` to Open MPI's `mpirun` to run more ranks than the machine has cores.

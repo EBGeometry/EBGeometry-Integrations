@@ -1,5 +1,5 @@
-Integrations/MPI/OctreeLevelSet
--------------------------------
+MPI/OctreeLevelSet
+------------------
 
 An adaptive octree level set under MPI, with geometry queries that need no communication.
 
@@ -39,9 +39,10 @@ writes `OctreeLevelSet.pvtu`, which lists the pieces. Open `OctreeLevelSet.pvtu`
 `levelset` at 0 shows the surface (continuous across leaves of one level, with small cracks where the level changes),
 and coloring by `rank` shows the partition. `make clean` removes the files.
 
-The default model is the classic CSG solid of the `LanguageCSG` example, `Examples/LanguageCSG/solid.ebg`, found by a path
-relative to this folder (`../../../Examples/LanguageCSG/solid.ebg`): run the program from here, or give a model as the
-first argument, for example `Examples/LanguageDomains/cable/model.ebg`, which has regions.
+The default model is the classic CSG solid of the library's `LanguageCSG` example, found in the library's submodule
+by a path relative to this folder (`../../Submodules/EBGeometry/Examples/LanguageCSG/solid.ebg`): run the program
+from here, or give a model as the
+first argument, for example the library's `Examples/LanguageDomains/cable/model.ebg`, which has regions.
 `--max-level N` sets the maximum level (default 5, at most 10), and `--tolerance X` the tolerance, relative to a cell's
 side (default 0.01; a smaller one refines more of the curved surface and interfaces). The leaves a further level adds
 are only those where the surface or an interface is still not resolved, so the output grows far slower than the four
@@ -53,7 +54,8 @@ a time. The tape can run on a GPU, but this program does not use one: refining o
 instead, evaluating all of a level's cell centers in one `GPU::transform()` call on a mirrored pool, then splitting the
 cells that need it.
 
-This integration is not built or run in continuous integration.
+Continuous integration builds it with GNU make and with CMake, in `float` and `double`, and runs it with Open MPI
+4.1.6.
 
 Compiling
 ---------
@@ -72,7 +74,7 @@ Running
 -------
 
     mpirun -n 4 ./OctreeLevelSet.ex
-    mpirun -n 4 ./OctreeLevelSet.ex ../../../Examples/LanguageDomains/cable/model.ebg
+    mpirun -n 4 ./OctreeLevelSet.ex ../../Submodules/EBGeometry/Examples/LanguageDomains/cable/model.ebg
     mpirun -n 4 ./OctreeLevelSet.ex --max-level 7 --tolerance 0.005
 
 or `make run NP=4`. It writes its files in the folder it runs in. Add `--oversubscribe` to Open MPI's `mpirun` to run

@@ -1,7 +1,7 @@
-Integrations/AMReX/PackedBed
-----------------------------
+AMReX/PackedBed
+---------------
 
-A packed bed: the 2,400 particles of the [`SphereClouds`](../../../Examples/SphereClouds/README.md) example, packed as
+A packed bed: the 2,400 particles of the [`SphereClouds`](https://ebgeometry.github.io/EBGeometry/ExampleSphereClouds.html) example, packed as
 if in a cylinder along y from 0 to 1 of radius 0.4, standing free without it in the fluid. The particles are in
 [`bed.csv`](bed.csv), one per line (the center's x, y and z, then the radius), which the model,
 [`bed.ebg`](bed.ebg), reads into a cloud of spheres (`spheres`): their union, with no fillets where particles
@@ -20,6 +20,10 @@ function itself (`ImplicitFunction`), are in the header the AMReX integrations s
 Particles that nearly touch leave gaps thinner than a cell, whose edges the surface cuts more than twice; EB2 refuses
 such cells unless it may cover them, so the integration sets `eb2.cover_multiple_cuts = 1` unless the inputs say
 otherwise.
+
+Continuous integration builds and runs it on CPUs, in 3D with MPI, against AMReX at commit `2ceecb347` (its
+development branch after 26.09). Its GPU builds are run by hand: it was last compiled and run on an NVIDIA GPU (CUDA)
+in December 2026, against that AMReX; it has not been run with HIP.
 
 Compiling
 ---------

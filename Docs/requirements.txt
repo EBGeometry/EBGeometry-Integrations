@@ -1,0 +1,4 @@
+# The documentation's toolchain, pinned to the EBGeometry library's, so that the sites look alike.
+sphinx==9.1.1
+shibuya==2026.7.12
+sphinxcontrib-bibtex

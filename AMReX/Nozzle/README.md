@@ -1,13 +1,13 @@
-Integrations/AMReX/Nozzle
--------------------------
+AMReX/Nozzle
+------------
 
 The inside of a converging-diverging nozzle, with a boundary condition on every cut cell. The model,
 [`nozzle.ebg`](nozzle.ebg), turns a profile about the nozzle's axis (`revolve`) and labels the surfaces its edges
 turn into: `inlet` (the disc at y = 0), `wall` (three edges, one label) and `outlet` (the disc at y = 2). Its object
 is compiled into a `Tape` and handed to AMReX's EB2 grid generation, and each cut cell takes the condition of the
 surface closest to its center: `Tape::closestSurface()` gives the surface's label, and the labels are looked up by
-name in the model's index once, on the host. It mirrors the [`Lathe`](../../../Examples/Lathe/README.md) and
-[`SurfaceLabels`](../../../Examples/SurfaceLabels/README.md) examples.
+name in the model's index once, on the host. It mirrors the [`Lathe`](https://ebgeometry.github.io/EBGeometry/ExampleLathe.html) and
+[`SurfaceLabels`](https://ebgeometry.github.io/EBGeometry/ExampleSurfaceLabels.html) examples.
 
 The object is the inside of the nozzle, the space the fluid fills. EBGeometry's value is negative inside the object
 and AMReX reads negative values as fluid, so the implicit function passes the value on as it is (`Fluid::Inside`).
@@ -16,6 +16,10 @@ The same code runs on CPUs and, in a CUDA or HIP build of AMReX, on GPUs: the ge
 into AMReX's arena (`DevicePool`), and the implicit function holds a view of each copy. Those parts, and the implicit
 function itself (`ImplicitFunction`), are in the header the AMReX integrations share,
 [`../Common/EBGeometry_AMReX.hpp`](../Common/EBGeometry_AMReX.hpp).
+
+Continuous integration builds and runs it on CPUs, in 3D with MPI, against AMReX at commit `2ceecb347` (its
+development branch after 26.09). Its GPU builds are run by hand: it was last compiled and run on an NVIDIA GPU (CUDA)
+in December 2026, against that AMReX; it has not been run with HIP.
 
 Compiling
 ---------

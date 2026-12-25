@@ -1,5 +1,5 @@
-Integrations/Cabana/ParticleFill
---------------------------------
+Cabana/ParticleFill
+-------------------
 
 [Cabana](https://github.com/ECP-copa/Cabana) particles in a solid read from a model. The model,
 [`hopper.ebg`](hopper.ebg), turns a profile about the y axis (`revolve`) into the inside of a hopper standing on its
@@ -17,8 +17,8 @@ cylinder's side and the lid). Its object is compiled into a `Tape`, and then:
    the host.
 3. **Write.** The particles left, with their velocities, as a legacy VTK file, which ParaView and VisIt open.
 
-It mirrors the [`Lathe`](../../../Examples/Lathe/README.md) and
-[`SurfaceLabels`](../../../Examples/SurfaceLabels/README.md) examples. The particles do not interact with each other.
+It mirrors the [`Lathe`](https://ebgeometry.github.io/EBGeometry/ExampleLathe.html) and
+[`SurfaceLabels`](https://ebgeometry.github.io/EBGeometry/ExampleSurfaceLabels.html) examples. The particles do not interact with each other.
 
 The same code runs on a host backend of Kokkos (Serial, OpenMP) and on a CUDA or HIP one. The geometry's pool is
 copied in one piece into Kokkos's default memory space when the host cannot read it (`DevicePool`), and the kernels
@@ -26,9 +26,9 @@ read the tape from that copy (`HostDevice::shape()`). Those parts are in the hea
 [`../Common/EBGeometry_Kokkos.hpp`](../Common/EBGeometry_Kokkos.hpp), with a `MemoryResource` over a Kokkos memory
 space (`Resource`).
 
-This integration is not built or run in continuous integration. It was last compiled and run in December 2026 with
-Kokkos 4.7.01 and Cabana 0.7.0, with Kokkos's OpenMP backend and with its CUDA backend on an NVIDIA GPU; it has not
-been run with HIP.
+Continuous integration builds and runs it with Kokkos 4.7.01 (its OpenMP backend) and Cabana 0.7.0. Its GPU builds
+are run by hand: it was last compiled and run with Kokkos's CUDA backend on an NVIDIA GPU in December 2026, with those
+versions; it has not been run with HIP.
 
 Compiling
 ---------

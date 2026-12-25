@@ -1,13 +1,13 @@
-Integrations/AMReX/ParticleMerging
-----------------------------------
+AMReX/ParticleMerging
+---------------------
 
 Merging AMReX particles that are close. In each tile, a `PointCloudBVH` is built over the tile's particles, reading
 their positions from AMReX's own array (a `FromTile` source, so nothing is copied). Each particle's nearest neighbor
 in the tile comes from `nearestNeighbor()`, and every two particles that are each other's nearest neighbor and closer
 than the merge distance are merged into one: the particle with the lower index takes the pair's mass, momentum and
 center of mass, and the other is marked invalid, for `Redistribute()` to remove. Such pairs never share a particle,
-so each is merged by one thread without locks. It mirrors the [`PointClouds`](../../../Examples/PointClouds/README.md)
-and [`ParticleNeighbors`](../../../Examples/ParticleNeighbors/README.md) examples.
+so each is merged by one thread without locks. It mirrors the [`PointClouds`](https://ebgeometry.github.io/EBGeometry/ExamplePointClouds.html)
+and [`ParticleNeighbors`](https://ebgeometry.github.io/EBGeometry/ExampleParticleNeighbors.html) examples.
 
 Particles merge only with particles of their own tile: two close particles on either side of a tile's boundary are
 not merged. One call merges each particle at most once; calling it again merges further.
@@ -19,6 +19,10 @@ memory in a GPU build, where `build()` runs on the device and reads the particle
 reserves most of the device's memory for that arena when it starts, so the BVH allocates beside the particles rather
 than from the GPU runtime. A tile's particle count changes as particles merge and move, so each call builds a new BVH
 per tile rather than rebuilding one in place: the arena makes those allocations cheap.
+
+Continuous integration builds and runs it on CPUs, in 3D with MPI, against AMReX at commit `2ceecb347` (its
+development branch after 26.09). Its GPU builds are run by hand: it was last compiled and run on an NVIDIA GPU (CUDA)
+in December 2026, against that AMReX; it has not been run with HIP.
 
 Compiling
 ---------
