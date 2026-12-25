@@ -21,9 +21,9 @@ The mesh comes from the library's `common-3d-test-models` git submodule, inside 
 unless it may cover such cells, so the integration sets `eb2.cover_multiple_cuts = 1` unless the inputs say
 otherwise.
 
-Continuous integration builds and runs it on CPUs, in 3D with MPI, against AMReX at commit `2ceecb347` (its
-development branch after 26.09). Its GPU builds are run by hand: it was last compiled and run on an NVIDIA GPU (CUDA)
-in December 2026, against that AMReX; it has not been run with HIP.
+Continuous integration builds and runs it on CPUs, in 3D with MPI, against AMReX 26.12. Its GPU builds are run by
+hand: it was last compiled and run on an NVIDIA GPU (CUDA) in December 2026, against AMReX's development branch after
+26.09 (commit `2ceecb347`), not yet against 26.12; it has not been run with HIP.
 
 Compiling
 ---------

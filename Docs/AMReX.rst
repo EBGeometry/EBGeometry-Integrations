@@ -79,6 +79,6 @@ writes an AMReX plot file, ``plt``; each page lists them.
 Versions
 --------
 
-Continuous integration builds and runs the four on CPUs, in 3D with MPI, against AMReX at commit ``2ceecb347`` (its
-development branch after 26.09). Their GPU builds are run by hand: they were last compiled and run on an NVIDIA GPU
-(CUDA) in December 2026, against that AMReX. They have not been run with HIP.
+Continuous integration builds and runs the four on CPUs, in 3D with MPI, against AMReX 26.12. Their GPU builds are
+run by hand: they were last compiled and run on an NVIDIA GPU (CUDA) in December 2026, against AMReX's development
+branch after 26.09 (commit ``2ceecb347``), not yet against 26.12. They have not been run with HIP.
