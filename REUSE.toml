@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: 2026 Robert Marskar <robert.marskar@sintef.no>
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Bulk licensing for the files that cannot carry an inline SPDX header (models, data) or where a per-file header
+# would be noise (build files, documentation, configuration). Source code carries inline SPDX headers. The EBGeometry
+# submodule is a separate repository with its own licensing, which REUSE does not descend into.
+
+version = 1
+
+[[annotations]]
+path = [
+  ".clang-format",
+  ".codespellignore",
+  ".gitignore",
+  ".gitmodules",
+  ".pre-commit-config.yaml",
+  "README.md",
+  ".github/**",
+  "Docs/**",
+  "*/README.md",
+  "*/*/README.md",
+  "*/*/GNUmakefile",
+  "*/*/Make.package",
+  "*/*/*.ebg",
+  "*/*/*.csv",
+]
+SPDX-FileCopyrightText = "2022 Robert Marskar <robert.marskar@sintef.no>"
+SPDX-License-Identifier = "BSD-3-Clause"

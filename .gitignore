@@ -1,0 +1,16 @@
+# Programs (every integration puts its own beside its sources) and build folders.
+*.ex
+*.o
+build/
+
+# What the integrations write when they run: AMReX's plot files, build folders and backtraces, and VTK files.
+*/*/plt*
+*/*/tmp_build_dir
+*/*/Backtrace.*
+*/*/*.vtu
+*/*/*.pvtu
+*/*/*.vtk
+
+# The documentation's build.
+Docs/_build/
+__pycache__/

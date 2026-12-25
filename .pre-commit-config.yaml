@@ -1,0 +1,24 @@
+# The same formatting, licensing and spelling checks as the EBGeometry library, at the same versions. CI's Lint job
+# runs every hook on every file; `pre-commit install` runs them on each commit.
+repos:
+  - repo: https://github.com/pre-commit/mirrors-clang-format
+    rev: v21.1.8
+    hooks:
+      - id: clang-format
+        name: Format source files (clang-format)
+        types_or: [c++, c]
+
+  - repo: https://github.com/fsfe/reuse-tool
+    rev: v6.3.0
+    hooks:
+      - id: reuse
+
+  - repo: https://github.com/codespell-project/codespell
+    rev: v2.4.3
+    hooks:
+      - id: codespell
+        files: ^(AMReX|Cabana|MPI|Docs|\.github)/|^[^/]+\.(md|txt)$
+        exclude: \.csv$
+        args:
+          - "--ignore-words=.codespellignore"
+          - "--skip=Docs/_build"
