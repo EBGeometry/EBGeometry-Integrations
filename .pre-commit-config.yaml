@@ -1,5 +1,9 @@
 # The same formatting, licensing and spelling checks as the EBGeometry library, at the same versions. CI's Lint job
-# runs every hook on every file; `pre-commit install` runs them on each commit.
+# runs every hook on every file; `pre-commit install` runs them on each commit. pre-commit.ci also runs them on pull
+# requests, as on the library, and proposes the hooks' updates every quarter.
+ci:
+  autoupdate_schedule: quarterly
+
 repos:
   - repo: https://github.com/pre-commit/mirrors-clang-format
     rev: v21.1.8
