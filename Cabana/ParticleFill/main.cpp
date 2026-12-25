@@ -11,8 +11,8 @@
 #include <Cabana_Core.hpp>
 #include <Kokkos_Core.hpp>
 
-#include "../../../EBGeometry.hpp"
-#include "../../../Source/EBGeometry_Language.hpp"
+#include "../../Submodules/EBGeometry/EBGeometry.hpp"
+#include "../../Submodules/EBGeometry/Source/EBGeometry_Language.hpp"
 #include "../Common/EBGeometry_Kokkos.hpp"
 
 #include <cstdio>

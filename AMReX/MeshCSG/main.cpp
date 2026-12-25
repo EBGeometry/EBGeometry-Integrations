@@ -12,8 +12,8 @@
 #include <AMReX_ParmParse.H>
 #include <AMReX_PlotFileUtil.H>
 
-#include "../../../EBGeometry.hpp"
-#include "../../../Source/EBGeometry_Language.hpp"
+#include "../../Submodules/EBGeometry/EBGeometry.hpp"
+#include "../../Submodules/EBGeometry/Source/EBGeometry_Language.hpp"
 #include "../Common/EBGeometry_AMReX.hpp"
 
 #include <cmath>

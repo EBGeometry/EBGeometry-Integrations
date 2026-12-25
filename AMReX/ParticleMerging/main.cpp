@@ -12,7 +12,7 @@
 #include <AMReX_Particles.H>
 #include <AMReX_PlotFileUtil.H>
 
-#include "../../../EBGeometry.hpp"
+#include "../../Submodules/EBGeometry/EBGeometry.hpp"
 #include "../Common/EBGeometry_AMReX.hpp"
 
 #include <cstdint>

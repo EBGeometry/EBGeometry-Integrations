@@ -17,7 +17,7 @@
 #include <AMReX_EB2_IF_Base.H>
 #endif
 
-#include "../../../EBGeometry.hpp"
+#include "../../Submodules/EBGeometry/EBGeometry.hpp"
 
 #include <cstdint>
 #include <cstring>

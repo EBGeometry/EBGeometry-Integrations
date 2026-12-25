@@ -1,14 +1,14 @@
 # GNU makefile for building the SharedGeometry MPI integration.
 #
-# EBGEOMETRY_HOME must point at the directory that contains EBGeometry.hpp (the EBGeometry repository root); it
-# defaults to the in-tree location three levels up. MPICXX is the MPI compiler wrapper (mpicxx). PRECISION selects
-# the floating-point type (float or double). ASSERTIONS (ON/OFF) toggles EBGEOMETRY_EXPECT() runtime assertion
-# checks. NP is the number of ranks for `make run`. Override any of these on the command line, e.g.:
+# EBGEOMETRY_HOME must point at the directory that contains EBGeometry.hpp (the EBGeometry library's root); it defaults
+# to the library's submodule in this repository, Submodules/EBGeometry. MPICXX is the MPI compiler wrapper (mpicxx).
+# PRECISION selects the floating-point type (float or double). ASSERTIONS (ON/OFF) toggles EBGEOMETRY_EXPECT() runtime
+# assertion checks. NP is the number of ranks for `make run`. Override any of these on the command line, e.g.:
 #
 #   make PRECISION=float ASSERTIONS=ON EBGEOMETRY_HOME=/path/to/EBGeometry
 #   make run NP=4
 
-EBGEOMETRY_HOME ?= ../../..
+EBGEOMETRY_HOME ?= ../../Submodules/EBGeometry
 MPICXX          ?= mpicxx
 MPIRUN          ?= mpirun
 NP              ?= 4

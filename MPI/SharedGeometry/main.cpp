@@ -200,7 +200,8 @@ run(int argc, char* argv[])
   // Rank 0 reads the model and compiles its object into a tape, in a pool of its own, and freezes the pool. What the
   // other ranks need is the pool's size, its bytes, and the tape's layout: offsets into the pool, valid in any copy of
   // it. Rank 0 also evaluates the points, as the reference the other ranks check against.
-  const std::string file = argc >= 2 ? std::string(argv[1]) : "../../../Examples/LanguageCSG/solid.ebg";
+  const std::string file =
+    argc >= 2 ? std::string(argv[1]) : "../../Submodules/EBGeometry/Examples/LanguageCSG/solid.ebg";
 
   EBGeometry::Pool buildPool(EBGeometry::hostMemoryResource());
 

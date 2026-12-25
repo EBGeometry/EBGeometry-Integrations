@@ -12,16 +12,16 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
 endif()
 
-# EBGEOMETRY_HOME is the directory that contains EBGeometry.hpp (the repository root); it defaults to the in-tree
-# location three levels up.
-set(EBGEOMETRY_HOME "${CMAKE_CURRENT_SOURCE_DIR}/../../.." CACHE PATH "Path to the directory containing EBGeometry.hpp")
+# EBGEOMETRY_HOME is the directory that contains EBGeometry.hpp (the EBGeometry library's root); it defaults to the
+# library's submodule in this repository, Submodules/EBGeometry.
+set(EBGEOMETRY_HOME "${CMAKE_CURRENT_SOURCE_DIR}/../../Submodules/EBGeometry" CACHE PATH "Path to the directory containing EBGeometry.hpp")
 
 find_package(MPI REQUIRED COMPONENTS CXX)
 
 add_executable(SharedGeometry main.cpp)
 
-# The binary is SharedGeometry.ex in this folder, as the GNUmakefile makes it (covered by the repository's *.ex
-# .gitignore rule).
+# The binary is SharedGeometry.ex in this folder, as the GNUmakefile makes it (covered by the *.ex rule of
+# .gitignore).
 set_target_properties(SharedGeometry PROPERTIES
   SUFFIX ".ex"
   RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")

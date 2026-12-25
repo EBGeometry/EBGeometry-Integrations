@@ -11,7 +11,7 @@
 
 #include <Kokkos_Core.hpp>
 
-#include "../../../EBGeometry.hpp"
+#include "../../Submodules/EBGeometry/EBGeometry.hpp"
 
 #include <cstddef>
 #include <cstdint>

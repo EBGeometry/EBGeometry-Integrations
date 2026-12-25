@@ -1,0 +1,3 @@
+[submodule "Submodules/EBGeometry"]
+	path = Submodules/EBGeometry
+	url = https://github.com/EBGeometry/EBGeometry.git

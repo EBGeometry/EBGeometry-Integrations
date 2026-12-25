@@ -374,7 +374,7 @@ run(int argc, char* argv[])
   //
   // A model file (by default the CSG solid of the LanguageCSG example), --max-level N and --tolerance X. Every rank
   // reads the same arguments, so every rank stops on a bad one; rank 0 says why.
-  std::string file      = "../../../Examples/LanguageCSG/solid.ebg";
+  std::string file      = "../../Submodules/EBGeometry/Examples/LanguageCSG/solid.ebg";
   int         maxLevel  = defaultMaxLevel;
   T           tolerance = defaultTolerance;
 
