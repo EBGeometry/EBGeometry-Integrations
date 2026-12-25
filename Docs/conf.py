@@ -2,8 +2,10 @@
 #
 # SPDX-License-Identifier: BSD-3-Clause
 
-# The integrations' site: Sphinx with the EBGeometry library's theme (Shibuya, the same version), the same top bar as
-# the library's and the benchmarks' sites, and an accent color of its own, so that a reader can tell the three apart.
+# The integrations' site: Sphinx with the EBGeometry library's theme (Shibuya, the same version), accent and
+# stylesheet, and the bar the three EBGeometry sites share: Library, Integrations and Benchmarks, in that order, with
+# the current site's entry marked (my_theme.css). The bar stays at the top of the page as it scrolls, and the site's
+# title beside it says which site this is, also at phone width, where the entries fold into a menu.
 #
 # Build: pip install -r Docs/requirements.txt && sphinx-build -W --keep-going Docs Docs/_build/html
 
@@ -23,7 +25,7 @@ exclude_patterns = ["_build", "requirements.txt"]
 
 html_theme = "shibuya"
 html_theme_options = {
-    "accent_color": "teal",
+    "accent_color": "blue",
     "color_mode": "dark",
     "github_url": "https://github.com/EBGeometry/EBGeometry-Integrations",
     "nav_links": [
