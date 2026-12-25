@@ -14,9 +14,7 @@
 #include "../../Submodules/EBGeometry/EBGeometry.hpp"
 
 #include <cstddef>
-#include <cstdint>
 #include <cstring>
-#include <map>
 #include <optional>
 #include <type_traits>
 
@@ -32,43 +30,26 @@ template <class MemorySpace = Kokkos::DefaultExecutionSpace::memory_space>
 class Resource final : public EBGeometry::MemoryResource
 {
 public:
-  // Kokkos documents no alignment for its blocks, so only the fundamental alignment is taken for granted. Where more
-  // is asked for, the block is allocated larger, the pointer is moved up to the alignment, and Kokkos's own pointer is
-  // kept to free it with. The record of moved blocks is not guarded: allocate from one thread at a time.
+  // Kokkos documents no alignment for its blocks beyond the fundamental one; alignment() says so, and a pool then
+  // aligns its block itself.
   [[nodiscard]] void*
-  allocate(const std::size_t a_bytes, const std::size_t a_alignment) override
+  allocate(const std::size_t a_bytes, std::size_t) override
   {
-    const std::size_t bytes = a_bytes > 0 ? a_bytes : 1;
-
-    if (a_alignment <= alignof(std::max_align_t)) {
-      return Kokkos::kokkos_malloc<MemorySpace>("EBGeometry", bytes);
-    }
-
-    void* const          raw     = Kokkos::kokkos_malloc<MemorySpace>("EBGeometry", bytes + a_alignment);
-    const std::uintptr_t address = reinterpret_cast<std::uintptr_t>(raw);
-    void* const          aligned = reinterpret_cast<void*>((address + a_alignment - 1) / a_alignment * a_alignment);
-
-    m_moved[aligned] = raw;
-
-    return aligned;
+    return Kokkos::kokkos_malloc<MemorySpace>("EBGeometry", a_bytes > 0 ? a_bytes : 1);
   }
 
   void
   deallocate(void* a_ptr, std::size_t, std::size_t) noexcept override
   {
-    if (a_ptr == nullptr) {
-      return;
-    }
-
-    const auto moved = m_moved.find(a_ptr);
-
-    if (moved != m_moved.end()) {
-      Kokkos::kokkos_free<MemorySpace>(moved->second);
-      m_moved.erase(moved);
-    }
-    else {
+    if (a_ptr != nullptr) {
       Kokkos::kokkos_free<MemorySpace>(a_ptr);
     }
+  }
+
+  [[nodiscard]] std::size_t
+  alignment() const noexcept override
+  {
+    return alignof(std::max_align_t);
   }
 
   [[nodiscard]] bool
@@ -117,10 +98,6 @@ public:
       Kokkos::deep_copy(Bytes(dst, a_bytes), Bytes(src, a_bytes));
     }
   }
-
-private:
-  // The blocks whose pointer was moved up to their alignment, by that pointer: Kokkos's own pointer to each.
-  std::map<void*, void*> m_moved;
 };
 
 // A shape twice: as a view of the host pool and as a view of its device copy (the same object for a host memory

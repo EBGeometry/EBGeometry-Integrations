@@ -19,9 +19,7 @@
 
 #include "../../Submodules/EBGeometry/EBGeometry.hpp"
 
-#include <cstdint>
 #include <cstring>
-#include <map>
 #include <optional>
 
 #if defined(AMREX_USE_GPU) && !defined(AMREX_USE_CUDA) && !defined(AMREX_USE_HIP)
@@ -40,44 +38,26 @@ public:
   explicit ArenaResource(amrex::Arena* a_arena = amrex::The_Arena()) noexcept : m_arena(a_arena)
   {}
 
-  // The arena hands out blocks aligned to Arena::align_size. Where that is less than the alignment asked for (the
-  // pool's, with an AMReX older than 26.05), the block is allocated larger, the pointer is moved up to the alignment,
-  // and the arena's own pointer is kept to free it with. The record of moved blocks is not guarded: allocate from one
-  // thread at a time.
+  // The arena hands out blocks aligned to Arena::align_size, which is less than a pool's base alignment with an
+  // AMReX older than 26.05; alignment() says so, and a pool then aligns its block itself.
   [[nodiscard]] void*
-  allocate(const std::size_t a_bytes, const std::size_t a_alignment) override
+  allocate(const std::size_t a_bytes, std::size_t) override
   {
-    const std::size_t bytes = a_bytes > 0 ? a_bytes : 1;
-
-    if (a_alignment <= amrex::Arena::align_size) {
-      return m_arena->alloc(bytes);
-    }
-
-    void* const          raw     = m_arena->alloc(bytes + a_alignment);
-    const std::uintptr_t address = reinterpret_cast<std::uintptr_t>(raw);
-    void* const          aligned = reinterpret_cast<void*>((address + a_alignment - 1) / a_alignment * a_alignment);
-
-    m_moved[aligned] = raw;
-
-    return aligned;
+    return m_arena->alloc(a_bytes > 0 ? a_bytes : 1);
   }
 
   void
   deallocate(void* a_ptr, std::size_t, std::size_t) noexcept override
   {
-    if (a_ptr == nullptr) {
-      return;
-    }
-
-    const auto moved = m_moved.find(a_ptr);
-
-    if (moved != m_moved.end()) {
-      m_arena->free(moved->second);
-      m_moved.erase(moved);
-    }
-    else {
+    if (a_ptr != nullptr) {
       m_arena->free(a_ptr);
     }
+  }
+
+  [[nodiscard]] std::size_t
+  alignment() const noexcept override
+  {
+    return amrex::Arena::align_size;
   }
 
   [[nodiscard]] bool
@@ -119,9 +99,6 @@ public:
 
 private:
   amrex::Arena* m_arena;
-
-  // The blocks whose pointer was moved up to their alignment, by that pointer: the arena's own pointer to each.
-  std::map<void*, void*> m_moved;
 };
 
 // A shape twice: as a view of the host pool and as a view of its device copy (the same object in a CPU build).
