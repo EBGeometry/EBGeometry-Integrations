@@ -37,8 +37,7 @@ Continuous integration
 Every pull request and every push to `main` builds and runs every integration on CPUs (see
 [`.github/workflows/CI.yml`](.github/workflows/CI.yml)):
 
-* the AMReX integrations in 3D with MPI, embedded boundaries and particles, against AMReX at commit `2ceecb347`
-  (its development branch after 26.09);
+* the AMReX integrations in 3D with MPI, embedded boundaries and particles, against AMReX 26.12;
 * the Cabana integration with Kokkos 4.7.01 (its OpenMP backend) and Cabana 0.7.0;
 * the MPI integrations with Open MPI 4.1.6, in `float` and `double`, built both with GNU make and with CMake.
 

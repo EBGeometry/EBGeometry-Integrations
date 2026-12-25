@@ -8,7 +8,7 @@ name: CI
 # and the next run builds and caches it again):
 # - Kokkos and Cabana are installed into a prefix, which is cached whole.
 # - AMReX's GNU make build compiles AMReX's sources into each program's own build folder, so there is no install to
-#   cache: its sources are fetched at one commit, and the compiled objects are kept in a ccache cache, which the four
+#   cache: its sources are fetched at one release, and the compiled objects are kept in a ccache cache, which the four
 #   AMReX integrations share and which carries over from run to run.
 
 on:
@@ -27,7 +27,7 @@ concurrency:
 
 env:
   # The versions the integrations are built and run with, as their READMEs state.
-  AMREX_COMMIT: 2ceecb347beab7d2f8d323b6d7c17e10feaba15c
+  AMREX_VERSION: "26.12"
   KOKKOS_VERSION: 4.7.01
   CABANA_VERSION: 0.7.0
   # Open MPI on a runner: as many ranks as asked for, whatever the core count.
@@ -120,7 +120,7 @@ jobs:
         run: |
           git init -q amrex
           git -C amrex remote add origin https://github.com/AMReX-Codes/amrex.git
-          git -C amrex fetch -q --depth 1 origin "${AMREX_COMMIT}"
+          git -C amrex fetch -q --depth 1 origin "refs/tags/${AMREX_VERSION}"
           git -C amrex checkout -q FETCH_HEAD
           echo "AMREX_HOME=${GITHUB_WORKSPACE}/amrex" >> "${GITHUB_ENV}"
 
@@ -128,9 +128,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .ccache
-          key: ccache-amrex-${{ env.AMREX_COMMIT }}-ubuntu-24.04-${{ github.sha }}
+          key: ccache-amrex-${{ env.AMREX_VERSION }}-ubuntu-24.04-${{ github.sha }}
           restore-keys: |
-            ccache-amrex-${{ env.AMREX_COMMIT }}-ubuntu-24.04-
+            ccache-amrex-${{ env.AMREX_VERSION }}-ubuntu-24.04-
 
       - name: Build
         run: |

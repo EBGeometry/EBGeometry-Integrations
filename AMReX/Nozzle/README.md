@@ -17,9 +17,9 @@ into AMReX's arena (`DevicePool`), and the implicit function holds a view of eac
 function itself (`ImplicitFunction`), are in the header the AMReX integrations share,
 [`../Common/EBGeometry_AMReX.hpp`](../Common/EBGeometry_AMReX.hpp).
 
-Continuous integration builds and runs it on CPUs, in 3D with MPI, against AMReX at commit `2ceecb347` (its
-development branch after 26.09). Its GPU builds are run by hand: it was last compiled and run on an NVIDIA GPU (CUDA)
-in December 2026, against that AMReX; it has not been run with HIP.
+Continuous integration builds and runs it on CPUs, in 3D with MPI, against AMReX 26.12. Its GPU builds are run by
+hand: it was last compiled and run on an NVIDIA GPU (CUDA) in December 2026, against AMReX's development branch after
+26.09 (commit `2ceecb347`), not yet against 26.12; it has not been run with HIP.
 
 Compiling
 ---------
