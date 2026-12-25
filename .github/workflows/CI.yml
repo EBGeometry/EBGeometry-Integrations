@@ -1,0 +1,225 @@
+name: CI
+
+# Builds and runs every integration on CPUs, against the EBGeometry commit the Submodules/EBGeometry submodule pins:
+# the AMReX ones (3D, MPI, embedded boundaries and particles), the Cabana one (Kokkos's OpenMP backend) and the MPI
+# ones. GPU builds are not run here; each integration's README says how they were run by hand.
+#
+# The third-party codes are built once and kept in the Actions cache, keyed on their versions (bump a version below
+# and the next run builds and caches it again):
+# - Kokkos and Cabana are installed into a prefix, which is cached whole.
+# - AMReX's GNU make build compiles AMReX's sources into each program's own build folder, so there is no install to
+#   cache: its sources are fetched at one commit, and the compiled objects are kept in a ccache cache, which the four
+#   AMReX integrations share and which carries over from run to run.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # The versions the integrations are built and run with, as their READMEs state.
+  AMREX_COMMIT: 2ceecb347beab7d2f8d323b6d7c17e10feaba15c
+  KOKKOS_VERSION: 4.7.01
+  CABANA_VERSION: 0.7.0
+  # Open MPI on a runner: as many ranks as asked for, whatever the core count.
+  OMPI_MCA_rmaps_base_oversubscribe: "1"
+
+jobs:
+  Lint:
+    name: Formatting, licensing and spelling (pre-commit)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run every pre-commit hook on every file
+        run: |
+          python3 -m pip install pre-commit
+          pre-commit run --all-files --show-diff-on-failure
+
+  MPI:
+    name: MPI (${{ matrix.build }}, ${{ matrix.precision }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        build: [make, cmake]
+        precision: [float, double]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Install Open MPI
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libopenmpi-dev openmpi-bin
+          mpirun --version
+
+      - name: Build (GNU make)
+        if: matrix.build == 'make'
+        run: |
+          for name in OctreeLevelSet SharedGeometry; do
+            make -C MPI/${name} PRECISION=${{ matrix.precision }} ASSERTIONS=ON
+          done
+
+      - name: Build (CMake)
+        if: matrix.build == 'cmake'
+        run: |
+          for name in OctreeLevelSet SharedGeometry; do
+            cmake -S MPI/${name} -B build/${name} -DEBGEOMETRY_PRECISION=${{ matrix.precision }} -DEBGEOMETRY_ENABLE_ASSERTIONS=ON
+            cmake --build build/${name} --parallel 4
+          done
+
+      # Each checks its own answers and exits with 1 on an error.
+      - name: Run SharedGeometry
+        working-directory: MPI/SharedGeometry
+        run: |
+          mpirun -n 4 ./SharedGeometry.ex
+          mpirun -n 4 ./SharedGeometry.ex ../../Submodules/EBGeometry/Examples/LanguageDomains/cable/model.ebg
+
+      - name: Run OctreeLevelSet
+        working-directory: MPI/OctreeLevelSet
+        run: |
+          mpirun -n 4 ./OctreeLevelSet.ex --max-level 5
+          test -s OctreeLevelSet.pvtu
+          mpirun -n 4 ./OctreeLevelSet.ex ../../Submodules/EBGeometry/Examples/LanguageDomains/cable/model.ebg --max-level 4
+
+  AMReX:
+    name: AMReX (3D, MPI, EB, particles)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 1G
+      CCACHE_BASEDIR: ${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Install Open MPI and ccache
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libopenmpi-dev openmpi-bin ccache
+
+      - name: Fetch AMReX
+        run: |
+          git init -q amrex
+          git -C amrex remote add origin https://github.com/AMReX-Codes/amrex.git
+          git -C amrex fetch -q --depth 1 origin "${AMREX_COMMIT}"
+          git -C amrex checkout -q FETCH_HEAD
+          echo "AMREX_HOME=${GITHUB_WORKSPACE}/amrex" >> "${GITHUB_ENV}"
+
+      - name: Restore the compiled objects (ccache)
+        uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ccache-amrex-${{ env.AMREX_COMMIT }}-ubuntu-24.04-${{ github.sha }}
+          restore-keys: |
+            ccache-amrex-${{ env.AMREX_COMMIT }}-ubuntu-24.04-
+
+      - name: Build
+        run: |
+          ccache --zero-stats
+          for name in Nozzle MeshCSG PackedBed ParticleMerging; do
+            echo "::group::Build ${name}"
+            make -C AMReX/${name} -j 4 DIM=3 USE_CCACHE=TRUE
+            echo "::endgroup::"
+          done
+          ccache --show-stats
+
+      # Small grids, so that the four run in a few seconds each; each writes its plot file, plt.
+      - name: Run Nozzle
+        working-directory: AMReX/Nozzle
+        run: |
+          mpirun -n 2 ./main3d.*.ex n_cell=48 max_grid_size=16
+          test -f plt/Header
+
+      - name: Run MeshCSG
+        working-directory: AMReX/MeshCSG
+        run: |
+          mpirun -n 2 ./main3d.*.ex n_cell=48 max_grid_size=16
+          test -f plt/Header
+
+      - name: Run PackedBed
+        working-directory: AMReX/PackedBed
+        run: |
+          mpirun -n 2 ./main3d.*.ex n_cell=48 max_grid_size=16
+          test -f plt/Header
+
+      - name: Run ParticleMerging
+        working-directory: AMReX/ParticleMerging
+        run: |
+          mpirun -n 2 ./main3d.*.ex n_cell=32 max_grid_size=16 particles_per_cell=4
+          test -f plt/Header
+
+  Cabana:
+    name: Cabana (Kokkos OpenMP)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      PREFIX: ${{ github.workspace }}/.third-party
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Restore Kokkos and Cabana
+        id: third-party
+        uses: actions/cache@v4
+        with:
+          path: .third-party
+          key: kokkos-${{ env.KOKKOS_VERSION }}-openmp-cabana-${{ env.CABANA_VERSION }}-ubuntu-24.04-gcc
+
+      - name: Build and install Kokkos and Cabana
+        if: steps.third-party.outputs.cache-hit != 'true'
+        run: |
+          git clone -q --depth 1 --branch "${KOKKOS_VERSION}" https://github.com/kokkos/kokkos.git kokkos-src
+          cmake -S kokkos-src -B kokkos-build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="${PREFIX}" \
+            -DCMAKE_CXX_STANDARD=17 -DKokkos_ENABLE_SERIAL=ON -DKokkos_ENABLE_OPENMP=ON
+          cmake --build kokkos-build --parallel 4
+          cmake --install kokkos-build
+          git clone -q --depth 1 --branch "${CABANA_VERSION}" https://github.com/ECP-copa/Cabana.git cabana-src
+          cmake -S cabana-src -B cabana-build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="${PREFIX}" \
+            -DCMAKE_PREFIX_PATH="${PREFIX}" -DCabana_ENABLE_TESTING=OFF -DCabana_ENABLE_EXAMPLES=OFF
+          cmake --build cabana-build --parallel 4
+          cmake --install cabana-build
+
+      - name: Build
+        run: |
+          cmake -S Cabana/ParticleFill -B build/ParticleFill -DCMAKE_PREFIX_PATH="${PREFIX}" -DEBGEOMETRY_ENABLE_ASSERTIONS=ON
+          cmake --build build/ParticleFill --parallel 4
+
+      - name: Run ParticleFill
+        working-directory: Cabana/ParticleFill
+        env:
+          OMP_PROC_BIND: spread
+          OMP_PLACES: threads
+        run: |
+          ./ParticleFill.ex particles=200000 steps=200 --kokkos-num-threads=4
+          test -s particles.vtk
+
+  # The one check to require for merging: it fails when any job above failed, was canceled or was skipped.
+  CI-passed:
+    name: CI passed
+    if: always()
+    needs: [Lint, MPI, AMReX, Cabana]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Every job passed
+        run: |
+          echo '${{ toJSON(needs) }}' | python3 -c 'import json, sys; r = {k: v["result"] for k, v in json.load(sys.stdin).items()}; print(r); sys.exit(any(v != "success" for v in r.values()))'
