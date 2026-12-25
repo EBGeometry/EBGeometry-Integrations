@@ -6,7 +6,9 @@ code is welcome too.
 
 Send it as a pull request from a fork of
 `EBGeometry-Integrations <https://github.com/EBGeometry/EBGeometry-Integrations>`_ into ``main``. Continuous
-integration runs on the pull request, and it is merged once that passes and it has been reviewed.
+integration runs on the pull request, and it is merged once that passes and it has been reviewed. An AI review with
+``@claude review`` runs on the fork, by its author with their own Claude account: this repository ignores it on a
+pull request from a fork, so that its account is not spent on it and the fork's code does not run with its secrets.
 
 What an integration holds
 -------------------------

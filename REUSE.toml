@@ -15,6 +15,7 @@ path = [
   ".gitmodules",
   ".pre-commit-config.yaml",
   "README.md",
+  "CLAUDE.md",
   ".github/**",
   "Docs/**",
   "*/README.md",
